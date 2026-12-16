@@ -1,14 +1,14 @@
 import AppKit
 import CoreImage
 
-/// Tegner lærredets elementer i et 384 px bredt gråtonebillede. Papirlængden følger indholdet.
+/// Draws the canvas items into a 384 px wide grayscale image. The paper length follows the content.
 enum Renderer {
     static let bottomMargin = 8.0
     private static let ciContext = CIContext()
     private static var photoCache: [String: CGImage] = [:]
 
     static func attributed(_ item: Item) -> NSAttributedString {
-        // Tom tekst måles som én linje, så elementet stadig kan vælges.
+        // Empty text is measured as one line, so the item can still be selected.
         NSAttributedString(string: item.text.isEmpty ? " " : item.text, attributes: attributes(item))
     }
 
@@ -45,8 +45,8 @@ enum Renderer {
         return max(40, Int(ceil(bottom + bottomMargin)))
     }
 
-    /// Printklare linjer. Fotos dithers med valgt profil, tekst tegnes skarpt med tærskel og lægges ovenpå.
-    /// `hiding` udelader et element (det, der redigeres direkte på papiret), uden at papirlængden ændrer sig.
+    /// Print-ready lines. Photos are dithered with the chosen profile; text is drawn sharp with a threshold on top.
+    /// `hiding` leaves out one item (the one being edited on the paper) without changing the paper length.
     static func rows(_ items: [Item], dither: Dither, hiding: UUID? = nil) -> [[UInt8]] {
         let height = paperHeight(items)
         let visible = items.filter { $0.id != hiding }
@@ -66,7 +66,7 @@ enum Renderer {
             NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
             for item in items {
                 let s = size(of: item)
-                // CG har origo nederst til venstre; elementernes y måles fra toppen.
+                // CG has its origin at the bottom left; item y is measured from the top.
                 let rect = CGRect(x: item.x, y: Double(height) - item.y - s.height, width: s.width, height: s.height)
                 switch item.kind {
                 case .photo: if let img = adjusted(item) { ctx.draw(img, in: rect) }
@@ -78,7 +78,7 @@ enum Renderer {
         return pixels
     }
 
-    /// Lysstyrke/kontrast via CoreImage, cachet så træk i lærredet ikke regner det om hver gang.
+    /// Brightness/contrast via CoreImage, cached so dragging on the canvas doesn't recompute it every time.
     private static func adjusted(_ item: Item) -> CGImage? {
         guard let photo = item.photo else { return nil }
         if item.brightness == 0 && item.contrast == 1 { return photo }
@@ -90,7 +90,7 @@ enum Renderer {
         filter.setValue(item.brightness, forKey: kCIInputBrightnessKey)
         filter.setValue(item.contrast, forKey: kCIInputContrastKey)
         guard let out = filter.outputImage, let img = ciContext.createCGImage(out, from: input.extent) else { return photo }
-        if photoCache.count > 50 { photoCache.removeAll() }  // shortcut: simpel cache-grænse
+        if photoCache.count > 50 { photoCache.removeAll() }  // shortcut: simple cache limit
         photoCache[key] = img
         return img
     }

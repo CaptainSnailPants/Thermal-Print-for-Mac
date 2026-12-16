@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Redigerbar tekst direkte på papiret, med samme skrift og layout som det printede.
+/// Editable text directly on the paper, with the same font and layout as the printout.
 struct InlineText: NSViewRepresentable {
     @ObservedObject var m: Model
     let id: UUID
@@ -13,7 +13,7 @@ struct InlineText: NSViewRepresentable {
         tv.isRichText = false
         tv.allowsUndo = true
         tv.textContainerInset = .zero
-        tv.textContainer?.lineFragmentPadding = 0  // samme layout som Renderer.draw(in:)
+        tv.textContainer?.lineFragmentPadding = 0  // same layout as Renderer.draw(in:)
         tv.textContainer?.widthTracksTextView = true
         tv.delegate = context.coordinator
         DispatchQueue.main.async {
@@ -45,11 +45,11 @@ struct InlineText: NSViewRepresentable {
             parent.m.items[i].text = tv.string
         }
 
-        /// Egen fortryd-historik mens der skrives, så tastetryk ikke blandes med lærredets fortryd.
+        /// Own undo history while typing, so keystrokes don't mix with the canvas undo.
         let undo = UndoManager()
         func undoManager(for view: NSTextView) -> UndoManager? { undo }
 
-        // Esc afslutter redigeringen.
+        // Esc ends editing.
         func textView(_ tv: NSTextView, doCommandBy selector: Selector) -> Bool {
             guard selector == #selector(NSResponder.cancelOperation(_:)) else { return false }
             parent.m.editing = nil

@@ -1,4 +1,4 @@
-// Selvtest af lærredets fortryd, flyt og dupliker. Køres af ./build.sh test.
+// Self-test of canvas undo, nudge and duplicate. Run by ./build.sh test.
 import CoreBluetooth
 import Foundation
 
@@ -19,9 +19,9 @@ precondition(m.items[1].x == 0, "nudge clamps to the left edge")
 step { m.deleteSelected() }
 precondition(m.items.map(\.id) == original && m.selection == nil)
 
-undo.undo()  // fortryd slet
+undo.undo()  // undo delete
 precondition(m.items.count == 2 && m.selection == m.items[1].id, "undo restores the item and the selection")
-undo.undo(); undo.undo()  // fortryd flyt og dupliker
+undo.undo(); undo.undo()  // undo nudge and duplicate
 precondition(m.items.map(\.id) == original)
 undo.redo()
 precondition(m.items.count == 2, "redo duplicates again")
@@ -30,7 +30,7 @@ m.apply(presets[2])
 precondition(m.preset == presets[2])
 m.level = 9
 precondition(m.preset == nil, "a changed darkness is Custom")
-// En ny tekst, der forlades tom, fjernes uden at efterlade et fortryd-trin.
+// A new text left empty is removed without leaving an undo step.
 let fresh = UndoManager()
 let t = Model()
 t.undo = fresh
@@ -39,11 +39,11 @@ precondition(t.items.count == 1 && t.editing != nil)
 t.editing = nil
 precondition(t.items.isEmpty && !fresh.canUndo, "empty new text leaves no undo step")
 
-// Rækkefølge kan kun byttes med et element af samme slags.
+// Order can only be swapped with an item of the same kind.
 t.items = [Item(kind: .text)]
 t.selection = t.items[0].id
 precondition(!t.canReorder)
-// Printergenkendelse: på servicen, på kendte navne, men ikke modeller med en anden protokol.
+// Printer detection: by service, by known names, but not models with another protocol.
 precondition(CatPrinter.isCatPrinter(name: "X6h-0000", services: []))
 precondition(CatPrinter.isCatPrinter(name: "", services: [CBUUID(string: "AF30")]), "found by advertised service")
 precondition(CatPrinter.isCatPrinter(name: "gt01", services: []))

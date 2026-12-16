@@ -1,9 +1,9 @@
 import Foundation
 
-/// "Cat printer"-protokollen (X6h, GB01, MX06 …), reverse-engineered af fx NaitLee/Cat-Printer.
-/// Pakke: 51 78 CMD 00 LEN 00 DATA… CRC8(DATA) FF, skrives til characteristic AE01.
+/// The "cat printer" protocol (X6h, GB01, MX06 …), reverse-engineered by projects such as NaitLee/Cat-Printer.
+/// Packet: 51 78 CMD 00 LEN 00 DATA… CRC8(DATA) FF, written to characteristic AE01.
 enum CatProtocol {
-    static let width = 384  // pixels pr. linje (48 bytes)
+    static let width = 384  // pixels per line (48 bytes)
 
     static func crc8(_ data: [UInt8]) -> UInt8 {
         var crc: UInt8 = 0
@@ -26,17 +26,17 @@ enum CatProtocol {
     static let latticeStart = cmd(0xA6, [0xAA, 0x55, 0x17, 0x38, 0x44, 0x5F, 0x5F, 0x5F, 0x44, 0x38, 0x2C])
     static let latticeEnd = cmd(0xA6, [0xAA, 0x55, 0x17, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x17])
 
-    /// Hele printjobbet som pakker. Lavere speed = hurtigere.
+    /// The whole print job as packets. Lower speed = faster.
     static func job(rows: [[UInt8]], energy: Int, speed: Int) -> [Data] {
         var packets = [getState, quality200dpi, cmd(0xBD, [UInt8(speed)]), cmd(0xAF, u16(energy)), applyEnergy, latticeStart]
         packets += rows.map { cmd(0xA2, $0) }
         return packets + jobEnd
     }
 
-    /// Afslutter et job: slut på lattice, normal hastighed, fremfør papiret, så strimlen kan rives af.
+    /// Ends a job: lattice end, normal speed, feed the paper so the strip can be torn off.
     static let jobEnd = [latticeEnd, cmd(0xBD, [8]), cmd(0xA1, u16(100)), getState]
 
-    /// Floyd–Steinberg-dithering af et gråtonebillede (0 = sort) til pakkede linjer: LSB først, 1 = sort.
+    /// Dithers a grayscale image (0 = black) into packed lines: LSB first, 1 = black.
     static func dither(gray: [UInt8], height: Int, method: Dither = .floydSteinberg) -> [[UInt8]] {
         var rows = [[UInt8]](repeating: [UInt8](repeating: 0, count: width / 8), count: height)
         func set(_ x: Int, _ y: Int) { rows[y][x / 8] |= 1 << UInt8(x % 8) }
@@ -68,7 +68,7 @@ enum CatProtocol {
         return rows
     }
 
-    /// Pakkede linjer tilbage til gråtoner, til forhåndsvisning.
+    /// Packed lines back to grayscale, for the preview.
     static func preview(rows: [[UInt8]]) -> [UInt8] {
         rows.flatMap { row in (0..<width).map { x in row[x / 8] & (1 << UInt8(x % 8)) != 0 ? 0 : 255 } }
     }

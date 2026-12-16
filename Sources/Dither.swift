@@ -1,4 +1,4 @@
-/// Ditherprofiler til fotos. Tekst tegnes altid skarpt (tærskel), se Renderer.rows.
+/// Dither profiles for photos. Text is always drawn sharp (threshold), see Renderer.rows.
 enum Dither: String, CaseIterable, Identifiable {
     case threshold = "None (threshold)"
     case floydSteinberg = "Floyd–Steinberg"
@@ -12,12 +12,12 @@ enum Dither: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// Dem, der så bedst ud på dithertesten (nr. 2, 3 og 4). Kun disse kan vælges i Indstillinger; Jarvis er standard.
+    /// The ones that looked best on the dither test (no. 2, 3 and 4). Only these can be picked in Settings; Jarvis is the default.
     static let choices: [Dither] = [.jarvis, .floydSteinberg, .atkinson]
 
     var shortName: String { [.floydSteinberg: "Floyd", .atkinson: "Atkinson", .jarvis: "Jarvis"][self] ?? rawValue }
 
-    /// Fejlspredning: (dx, dy, vægt) og divisor. Atkinson spreder kun 6/8 af fejlen, så den bliver lysere.
+    /// Error diffusion: (dx, dy, weight) and divisor. Atkinson only spreads 6/8 of the error, so it comes out lighter.
     var kernel: ([(Int, Int, Int)], Int) {
         switch self {
         case .threshold: return ([], 1)

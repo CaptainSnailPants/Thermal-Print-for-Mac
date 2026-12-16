@@ -9,7 +9,7 @@ enum Align: String, CaseIterable, Identifiable {
     var icon: String { ["left": "text.alignleft", "center": "text.aligncenter", "right": "text.alignright"][rawValue]! }
 }
 
-/// Et element på lærredet: tekst eller foto. Koordinater i printer-pixels fra øverste venstre hjørne.
+/// An item on the canvas: text or photo. Coordinates in printer pixels from the top left corner.
 struct Item: Identifiable {
     enum Kind { case text, photo }
     var id = UUID()
@@ -17,7 +17,7 @@ struct Item: Identifiable {
     var x: Double = 8
     var y: Double = 8
     var width: Double = Double(CatProtocol.width) - 16
-    // Tekst
+    // Text
     var text = "Text"
     var font = "Helvetica"
     var size: Double = 36
@@ -26,7 +26,7 @@ struct Item: Identifiable {
     var underline = false
     var align = Align.left
     var lineSpacing: Double = 0
-    // Foto
+    // Photo
     var photo: CGImage?
     var brightness: Double = 0
     var contrast: Double = 1
@@ -38,8 +38,8 @@ struct Item: Identifiable {
 
 struct Preset: Identifiable, Hashable {
     let name: String
-    let speed: Int  // lavere = hurtigere
-    let level: Int  // sværtning 1–10
+    let speed: Int  // lower = faster
+    let level: Int  // darkness 1-10
     var id: String { name }
 }
 
@@ -53,30 +53,30 @@ let fontFamilies = ["Helvetica", "Avenir Next", "Futura", "Gill Sans", "Georgia"
                     "American Typewriter", "Courier New", "Menlo", "Chalkboard SE", "Marker Felt", "Noteworthy"]
     .filter(NSFontManager.shared.availableFontFamilies.contains)
 
-/// Vindues-tilstand. ObservableObject i stedet for @State, fordi @State-makroen kun findes med Xcode.
+/// Window state. ObservableObject instead of @State, because the @State macro is only available with Xcode.
 final class Model: ObservableObject {
-    @Published var items: [Item] = []  // appen åbner med tomt papir
+    @Published var items: [Item] = []  // the app opens with empty paper
     @Published var selection: UUID? { didSet { if selection != editing { editing = nil } } }
-    /// Tekstelementet, der redigeres direkte på papiret. Tomme tekster fjernes, når redigeringen slutter.
+    /// The text item being edited directly on the paper. Empty texts are removed when editing ends.
     @Published var editing: UUID? {
         didSet {
-            if oldValue != editing { pending = nil }  // redigeringen sluttede uden ændringer
+            if oldValue != editing { pending = nil }  // editing ended without changes
             guard let old = oldValue, old != editing, let i = items.firstIndex(where: { $0.id == old }),
                   items[i].kind == .text, items[i].text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
             items.remove(at: i)
         }
     }
-    /// Snapshot fra før redigeringen startede. Bliver først et fortryd-trin, når teksten faktisk ændres,
-    /// så en tom ny tekst eller et dobbeltklik uden at skrive ikke giver tomme trin.
+    /// Snapshot from before editing started. It only becomes an undo step once the text actually changes,
+    /// so an empty new text or a double-click without typing doesn't leave empty steps.
     private var pending: (items: [Item], selection: UUID?, name: String)?
     @Published var speed = presets[1].speed
     @Published var level = Double(presets[1].level)
-    /// Den preset, der passer til hastighed og sværtning; nil = brugerens egen sværtning ("Custom").
+    /// The preset matching speed and darkness; nil = the user's own darkness ("Custom").
     var preset: Preset? { presets.first { $0.speed == speed && Double($0.level) == level } }
     func apply(_ p: Preset) { speed = p.speed; level = Double(p.level) }
     @Published var hovered: UUID?
     @Published var photoError: String?
-    /// Vinduets fortryd-historik (sættes af ContentView).
+    /// The window's undo history (set by ContentView).
     weak var undo: UndoManager?
     @Published var dither = Dither(rawValue: UserDefaults.standard.string(forKey: "photoDither") ?? "")
         .flatMap { Dither.choices.contains($0) ? $0 : nil } ?? .jarvis {
@@ -94,7 +94,7 @@ final class Model: ObservableObject {
         pending = (snapshot, id, "Typing")
     }
 
-    /// Gemmer elementerne før en ændring, så den kan fortrydes (og gentages).
+    /// Saves the items before a change, so it can be undone (and redone).
     func checkpoint(_ name: String) {
         guard let undo else { return }
         flushPending()
@@ -103,7 +103,7 @@ final class Model: ObservableObject {
         undo.setActionName(name)
     }
 
-    /// Kaldes, når teksten under redigering ændres første gang.
+    /// Called when the text being edited changes for the first time.
     func flushPending() {
         guard let p = pending, let undo else { return }
         pending = nil
@@ -119,8 +119,8 @@ final class Model: ObservableObject {
         selection = snapshot.contains { $0.id == selected } ? selected : nil
     }
 
-    /// Binding til en egenskab på et element. Med `name` bliver hver ændring et fortryd-trin
-    /// (skydere kalder i stedet checkpoint, når trækket begynder).
+    /// Binding to a property of an item. With `name`, every change becomes an undo step
+    /// (sliders call checkpoint instead, when the drag begins).
     func binding<T: Equatable>(_ id: UUID, _ key: WritableKeyPath<Item, T>, undo name: String? = nil) -> Binding<T> {
         let fallback = items.first { $0.id == id }![keyPath: key]
         return Binding(get: { [weak self] in self?.items.first { $0.id == id }?[keyPath: key] ?? fallback },
@@ -132,14 +132,14 @@ final class Model: ObservableObject {
         })
     }
 
-    /// Sværtning 1–10 omsat til printerens energy-værdi. Niveau 4 ≈ 11000, tæt på de 12000, der virkede.
+    /// Darkness 1-10 converted to the printer's energy value. Level 4 is about 11000, close to the 12000 that worked on the X6h.
     var energy: Int { 2000 + Int(level - 1) * 3000 }
 
     var selectedIndex: Int? { items.firstIndex { $0.id == selection } }
 
     func addText() {
         flushPending()
-        selection = nil  // afslutter en anden redigering først
+        selection = nil  // ends any other editing first
         let snapshot = items
         let item = Item(kind: .text, y: nextY, text: "")
         items.append(item)
@@ -166,14 +166,14 @@ final class Model: ObservableObject {
 
     private var keyMonitor: Any?
 
-    /// ⌫/⌦ sletter og piletaster flytter det valgte element (⇧ = 10 px) – men ikke når et felt,
-    /// en knap eller listen har tastaturet.
+    /// ⌫/⌦ delete and arrow keys move the selected item (⇧ = 10 px), but not when a text field
+    /// or control has the keyboard.
     func installKeys() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let responder = event.window?.firstResponder
             guard let self, self.selection != nil, self.editing == nil,
-                  !(responder is NSText || responder is NSControl),  // også når lag-listen har fokus
+                  !(responder is NSText || responder is NSControl),  // also when the layer list has focus
                   event.modifierFlags.isDisjoint(with: [.command, .option, .control]) else { return event }
             let step = event.modifierFlags.contains(.shift) ? 10.0 : 1.0
             switch event.keyCode {
@@ -195,7 +195,7 @@ final class Model: ObservableObject {
         selection = nil
     }
 
-    /// Kopi af det valgte element, lagt nederst på strimlen.
+    /// Copy of the selected item, placed at the bottom of the strip.
     func duplicate() {
         guard let i = selectedIndex else { return }
         checkpoint("Duplicate")
@@ -213,7 +213,7 @@ final class Model: ObservableObject {
         items[i].y = max(0, items[i].y + dy)
     }
 
-    /// Tekst printes altid over fotos, så rækkefølgen kan kun byttes med et element af samme slags.
+    /// Text is always printed over photos, so order can only be swapped with an item of the same kind.
     var canReorder: Bool {
         guard let i = selectedIndex else { return false }
         return items.filter { $0.kind == items[i].kind }.count > 1
@@ -242,7 +242,7 @@ final class Model: ObservableObject {
 
     private var resizeStart: (width: Double, height: Double, size: Double)?
 
-    /// Kant: ændrer kun bredden. Hjørne: skalerer – fotos beholder proportioner, tekst får skriftstørrelsen med.
+    /// Edge: changes only the width. Corner: scales; photos keep their proportions, text scales its font size too.
     func resize(_ id: UUID, by t: CGSize, corner: Bool) {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
         if resizeStart == nil {
@@ -254,7 +254,7 @@ final class Model: ObservableObject {
         var scale = (start.width + t.width) / start.width
         if corner {
             let vertical = (start.height + t.height) / start.height
-            if abs(vertical - 1) > abs(scale - 1) { scale = vertical }  // træk i den retning, der flytter mest
+            if abs(vertical - 1) > abs(scale - 1) { scale = vertical }  // follow the direction that moved most
         }
         let width = min(max(24, (start.width * scale).rounded()), maxW)
         items[i].width = width
@@ -273,7 +273,7 @@ final class Model: ObservableObject {
         (items.map { $0.y + Renderer.size(of: $0).height }.max() ?? 0) + 8
     }
 
-    /// Indlæser og skalerer ned til max 1024 px, med EXIF-rotation anvendt.
+    /// Loads and scales down to at most 1024 px, with EXIF rotation applied.
     static func loadPhoto(_ url: URL) -> CGImage? {
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
         let opts = [kCGImageSourceCreateThumbnailFromImageAlways: true,

@@ -1,7 +1,7 @@
 #!/bin/sh
-# Bygger "Thermal Print.app" uden Xcode.
-# "./build.sh test" kører selvtestene. "./build.sh release" bygger til både Apple Silicon og Intel
-# og pakker appen som ThermalPrint.zip til en GitHub-release.
+# Builds "Thermal Print.app" without Xcode (Command Line Tools are enough).
+# "./build.sh test" runs the self-tests. "./build.sh release" builds for both Apple silicon and Intel
+# and packs the app as ThermalPrint.zip for a GitHub release.
 set -e
 cd "$(dirname "$0")"
 CACHE="${TMPDIR:-/tmp}/tinyprint-swift-cache"
@@ -29,11 +29,11 @@ else
         Sources/*.swift -o "$APP/Contents/MacOS/ThermalPrint"
 fi
 cp Info.plist "$APP/Contents/"
-mkdir -p "$APP/Contents/Resources" && cp Icon/AppIcon.icns "$APP/Contents/Resources/"  # laves af Icon/build_icon.sh
-codesign --force --sign - "$APP"  # ad-hoc-signatur, så macOS husker Bluetooth-tilladelsen
-echo "Bygget: $(pwd)/$APP"
+mkdir -p "$APP/Contents/Resources" && cp Icon/AppIcon.icns "$APP/Contents/Resources/"  # made by Icon/build_icon.sh
+codesign --force --sign - "$APP"  # ad-hoc signature, so macOS remembers the Bluetooth permission
+echo "Built: $(pwd)/$APP"
 if [ "$1" = "release" ]; then
     rm -f ThermalPrint.zip
-    ditto -c -k --keepParent "$APP" ThermalPrint.zip  # ditto bevarer signatur og attributter
-    echo "Pakket: $(pwd)/ThermalPrint.zip"
+    ditto -c -k --keepParent "$APP" ThermalPrint.zip  # ditto keeps the signature and attributes
+    echo "Packed: $(pwd)/ThermalPrint.zip"
 fi

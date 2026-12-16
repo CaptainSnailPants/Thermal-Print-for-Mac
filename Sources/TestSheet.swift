@@ -1,7 +1,7 @@
 import Foundation
 
-/// Testark: én sektion pr. ditherprofil med navn, gråtoneskala og et foto.
-/// Bruger det første foto på papiret (med dets lysstyrke/kontrast), ellers et genereret testbillede.
+/// Test sheet: one section per dither profile with name, grayscale ramp and a photo.
+/// Uses the first photo on the paper (with its brightness/contrast), otherwise a generated test image.
 enum TestSheet {
     static let photoHeight = 150
 
@@ -28,7 +28,7 @@ enum TestSheet {
         Array(repeating: [UInt8](repeating: 0, count: CatProtocol.width / 8), count: h)
     }
 
-    /// 20 px glidende overgang sort→hvid og 20 px i 8 trin.
+    /// 20 px smooth ramp black to white and 20 px in 8 steps.
     private static func scale() -> [UInt8] {
         let w = CatProtocol.width
         return (0..<40).flatMap { y in
@@ -38,7 +38,7 @@ enum TestSheet {
         }
     }
 
-    /// Fotoet i fuld bredde, beskåret om midten til photoHeight.
+    /// The photo at full width, cropped around the middle to photoHeight.
     private static func cropped(_ photo: Item) -> [UInt8] {
         var item = photo
         item.x = 0
@@ -48,16 +48,16 @@ enum TestSheet {
         return Renderer.gray([item], height: photoHeight)
     }
 
-    /// Kugle med blød skygge, fine linjer og en mørk kant: detaljer, flader og overgange.
+    /// Sphere with soft shading, fine lines and a dark edge: detail, flat areas and gradients.
     private static func synthetic() -> [UInt8] {
         let w = CatProtocol.width, h = photoHeight
         return (0..<h).flatMap { y in
             (0..<w).map { x -> UInt8 in
-                if x < 120 { return (x / 3 + y / 3) % 2 == 0 ? 0 : 255 }  // ternet mønster
-                if x < 140 { return x % 4 < 2 ? 0 : 255 }  // fine linjer
+                if x < 120 { return (x / 3 + y / 3) % 2 == 0 ? 0 : 255 }  // checkerboard
+                if x < 140 { return x % 4 < 2 ? 0 : 255 }  // fine lines
                 let dx = Double(x - 262) / 70, dy = Double(y - 75) / 70
                 let r = dx * dx + dy * dy
-                if r > 1 { return UInt8(200 - y / 2) }  // baggrund med svag overgang
+                if r > 1 { return UInt8(200 - y / 2) }  // background with a faint gradient
                 let light = max(0, -dx * 0.6 - dy * 0.6 + (1 - r).squareRoot() * 0.7)
                 return UInt8(min(255, 30 + light * 225))
             }

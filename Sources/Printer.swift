@@ -4,27 +4,27 @@ struct FoundPrinter: Identifiable, Hashable {
     let id: UUID
     let name: String
     var rssi: Int
-    /// Kort id-endelse, så to printere med samme navn kan skelnes.
+    /// Short id suffix, so two printers with the same name can be told apart.
     var label: String { "\(name) · \(id.uuidString.suffix(4))" }
 }
 
-/// Finder printere, forbinder og sender et printjob. Alt kører på main-tråden.
+/// Finds printers, connects and sends a print job. Everything runs on the main thread.
 final class CatPrinter: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeripheralDelegate {
-    /// Seneste besked om et printjob (tom før første print).
+    /// Latest message about a print job (empty before the first print).
     @Published var status = ""
-    /// Seneste job fejlede; status forklarer hvorfor.
+    /// The latest job failed; status explains why.
     @Published var failed = false
-    /// Hvor fejlen kan løses i Systemindstillinger (Bluetooth slukket eller ikke tilladt).
+    /// Where the error can be fixed in System Settings (Bluetooth off or not allowed).
     @Published var settingsURL: URL?
-    /// Bluetooth er sat i gang. Først ved første søgning/print, så macOS ikke spørger om adgang ved opstart.
+    /// Bluetooth has been started. Only on the first search or print, so macOS doesn't ask for access at launch.
     @Published private(set) var started = false
     @Published var busy = false
-    /// 0–1 mens der sendes linjer til printeren.
+    /// 0-1 while lines are sent to the printer.
     @Published var progress: Double?
     @Published var found: [FoundPrinter] = []
     @Published var discovering = false
     @Published var showAll = false { didSet { if showAll { discover() } } }
-    /// Valgt printer; nil = automatisk (første printer med kendt navn). Huskes mellem opstarter.
+    /// Chosen printer; nil = automatic (first printer with a known name). Remembered between launches.
     @Published var selectedID: UUID? = UserDefaults.standard.string(forKey: "printerID").flatMap(UUID.init) {
         didSet { UserDefaults.standard.set(selectedID?.uuidString, forKey: "printerID") }
     }
@@ -33,12 +33,12 @@ final class CatPrinter: NSObject, ObservableObject, CBCentralManagerDelegate, CB
     private static let service = CBUUID(string: "AE30")
     private static let txUUID = CBUUID(string: "AE01")
     private static let rxUUID = CBUUID(string: "AE02")
-    /// Cat-printere reklamerer med service AF30 eller AE30 (X6h: AF30 i reklamen, AE30 i GATT).
+    /// Cat printers advertise service AF30 or AE30 (X6h: AF30 in the advertisement, AE30 in GATT).
     private static let advertisedServices = [CBUUID(string: "AF30"), CBUUID(string: "AE30")]
-    /// Reserve for printere, der ikke reklamerer med servicen. Kun X6h er afprøvet; resten er kendte
-    /// navne på samme printerfamilie med 384 px og samme kommandoer.
+    /// Fallback for printers that don't advertise the service. Only the X6h is tested; the rest are known
+    /// names from the same printer family with 384 px and the same commands.
     private static let namePrefixes = ["X5", "X6", "X7", "X8", "GB0", "GT0", "MX0", "MX1", "YT0"]
-    /// Ligner cat-printere, men bruger en anden protokol, som appen ikke taler.
+    /// Look like cat printers but use another protocol the app doesn't speak.
     private static let unsupportedPrefixes = ["MXW"]
 
     private var central: CBCentralManager!
@@ -50,7 +50,7 @@ final class CatPrinter: NSObject, ObservableObject, CBCentralManagerDelegate, CB
     private var paused = false
     private var scheduled = false
     private var waitingForPower = false
-    private var scanning = false  // søger for at printe
+    private var scanning = false  // searching in order to print
     private var scanToken = 0
     private var stopping = false
     private(set) var lastJob: [Data] = []
@@ -66,11 +66,11 @@ final class CatPrinter: NSObject, ObservableObject, CBCentralManagerDelegate, CB
         started = true
     }
 
-    // MARK: Søgning
+    // MARK: Search
 
-    /// Søger i 8 sekunder og fylder listen over printere.
+    /// Searches for 8 seconds and fills the list of printers.
     func discover() {
-        guard central?.state == .poweredOn else { return start() }  // poweredOn kalder discover()
+        guard central?.state == .poweredOn else { return start() }  // poweredOn calls discover()
         found = []
         discovering = true
         updateScan()
@@ -118,10 +118,10 @@ final class CatPrinter: NSObject, ObservableObject, CBCentralManagerDelegate, CB
 
     func retry() { print(lastJob) }
 
-    /// Fjerner "Printed …"/"Stopped" igen, når strimlen ændres, så beskeden ikke bliver forældet.
+    /// Clears "Printed …"/"Stopped" when the strip changes, so the message doesn't go stale.
     func clearResult() { if !busy && !failed && !status.isEmpty { status = "" } }
 
-    /// Stopper et job. Er printeren i gang, sendes kun afslutningen, så papiret fremføres og kan rives af.
+    /// Stops a job. If the printer is printing, only the job end is sent, so the paper feeds out and can be torn off.
     func stop() {
         guard busy else { return }
         if let p = peripheral, p.state == .connected, tx != nil, index > 0 {
@@ -142,7 +142,7 @@ final class CatPrinter: NSObject, ObservableObject, CBCentralManagerDelegate, CB
         if let p = peripheral, p.state == .connected, tx != nil, selectedID == nil || selectedID == p.identifier {
             return pump()
         }
-        if let p = peripheral {  // forbundet til en anden printer end den valgte
+        if let p = peripheral {  // connected to a different printer than the chosen one
             peripheral = nil
             tx = nil
             central.cancelPeripheralConnection(p)
@@ -190,7 +190,7 @@ final class CatPrinter: NSObject, ObservableObject, CBCentralManagerDelegate, CB
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
         case .poweredOn:
-            if settingsURL != nil { failed = false; settingsURL = nil; status = "" }  // løst i Systemindstillinger
+            if settingsURL != nil { failed = false; settingsURL = nil; status = "" }  // fixed in System Settings
             discover()
             if waitingForPower { waitingForPower = false; connectAndPrint() }
         case .unauthorized:
@@ -239,7 +239,7 @@ final class CatPrinter: NSObject, ObservableObject, CBCentralManagerDelegate, CB
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
-        guard p == peripheral else { return }  // en printer, vi selv skiftede væk fra
+        guard p == peripheral else { return }  // a printer we switched away from ourselves
         peripheral = nil
         tx = nil
         connectedName = nil
@@ -265,7 +265,7 @@ final class CatPrinter: NSObject, ObservableObject, CBCentralManagerDelegate, CB
     }
 
     func peripheral(_ p: CBPeripheral, didUpdateValueFor char: CBCharacteristic, error: Error?) {
-        // Printeren beder om pause (51 78 AE .. 10), når dens buffer er fuld, og fortsæt (.. 00) bagefter.
+        // The printer asks for a pause (51 78 AE .. 10) when its buffer is full, and to continue (.. 00) afterwards.
         guard let data = char.value.map(Array.init), data.count > 6, data[2] == 0xAE else { return }
         paused = data[6] == 0x10
         pump()
@@ -275,7 +275,7 @@ final class CatPrinter: NSObject, ObservableObject, CBCentralManagerDelegate, CB
         pump()
     }
 
-    /// Sender én pakke ad gangen med 10 ms mellemrum, ligesom Python-versionen, der virkede.
+    /// Sends one packet at a time, 10 ms apart, which proved reliable on the X6h.
     private func pump() {
         guard busy, !paused, !scheduled, let p = peripheral, let tx else { return }
         if index >= packets.count {
@@ -284,7 +284,7 @@ final class CatPrinter: NSObject, ObservableObject, CBCentralManagerDelegate, CB
             progress = nil
             return
         }
-        guard p.canSendWriteWithoutResponse else { return }  // peripheralIsReady kalder igen
+        guard p.canSendWriteWithoutResponse else { return }  // peripheralIsReady calls again
         p.writeValue(packets[index], for: tx, type: .withoutResponse)
         index += 1
         if index % 20 == 0 {

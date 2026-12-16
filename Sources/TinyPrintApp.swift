@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 @main
 struct TinyPrintApp: App {
-    // Ét vindue og én printerforbindelse; menuerne og vinduet deler dem.
+    // One window and one printer connection; the menus and the window share them.
     private let m = Model()
     private let printer = CatPrinter()
 
@@ -20,7 +20,7 @@ extension CatPrinter {
         print(CatProtocol.job(rows: Renderer.rows(m.items, dither: m.dither), energy: m.energy, speed: m.speed))
     }
 
-    /// Alle ditherprofiler under hinanden, med første foto på papiret eller et testbillede.
+    /// All dither profiles stacked, with the first photo on the paper or a test image.
     func printDitherTest(_ m: Model) {
         let photo = m.items.first { $0.kind == .photo && $0.photo != nil }
         print(CatProtocol.job(rows: TestSheet.rows(photo: photo, level: Int(m.level)), energy: m.energy, speed: m.speed))
@@ -108,7 +108,7 @@ struct ContentView: View {
     }
 }
 
-/// Venstre kolonne: tilføj, lag, egenskaber og print. Printpanelet sidder altid nederst.
+/// Left column: add, layers, properties and print. The print panel always sits at the bottom.
 struct Sidebar: View {
     @ObservedObject var m: Model
     let printer: CatPrinter
@@ -149,7 +149,7 @@ struct Sidebar: View {
     }
 }
 
-/// Indstillinger (⌘,): hvordan fotos omsættes til sort/hvid.
+/// Settings (⌘,): how photos are turned into black and white.
 struct SettingsView: View {
     @ObservedObject var m: Model
 
@@ -180,7 +180,7 @@ struct SettingsView: View {
     }
 }
 
-/// Vises i sidepanelet, når intet er valgt: de vigtigste genveje.
+/// Shown in the sidebar when nothing is selected: the main shortcuts.
 struct Tips: View {
     let hasItems: Bool
     private static let shortcuts = [("⌘T", "New text"), ("⌘O", "Insert photo"), ("⌘D", "Duplicate"),
@@ -204,15 +204,15 @@ struct Tips: View {
     }
 }
 
-/// Overskrift for en gruppe i sidepanelet.
+/// Heading for a group in the sidebar.
 private func sectionTitle(_ title: String) -> some View {
     Text(title).font(.subheadline.weight(.semibold))
 }
 
-/// Papiret: viser præcis de pixels, printeren får, på en strimmel med revet kant.
+/// The paper: shows exactly the pixels the printer gets, on a strip with a torn edge.
 struct PaperView: View {
     @ObservedObject var m: Model
-    /// Svag termopapirtone. Sort forbliver sort, så previewet stadig viser de printede pixels.
+    /// Faint thermal-paper tone. Black stays black, so the preview still shows the printed pixels.
     private static let paperTone = Color(red: 0.992, green: 0.984, blue: 0.962)
 
     var body: some View {
@@ -255,7 +255,7 @@ struct PaperView: View {
                     emptyState
                 } else {
                     Image(nsImage: previewImage(rows)).interpolation(.none)
-                        .blendMode(.multiply)  // hvidt bliver papirtone, sort forbliver sort
+                        .blendMode(.multiply)  // white becomes paper tone, black stays black
                         .onTapGesture { deselectFocus(); m.selection = nil }
                         .accessibilityHidden(true)
                     ForEach(m.items) { item(for: $0) }
@@ -306,7 +306,7 @@ struct PaperView: View {
                 .offset(x: item.x, y: item.y)
         } else {
             Rectangle()
-                .fill(Color.white.opacity(0.001))  // klikbar, men usynlig
+                .fill(Color.white.opacity(0.001))  // clickable but invisible
                 .frame(width: s.width, height: max(s.height, 8))
                 .overlay {
                     if selected {
@@ -331,10 +331,10 @@ struct PaperView: View {
         }
     }
 
-    /// Klik på papiret afslutter redigering i sidepanelets felter, så piletasterne flytter elementet.
+    /// Clicking the paper ends editing in the sidebar fields, so the arrow keys move the item.
     private func deselectFocus() { NSApp.keyWindow?.makeFirstResponder(nil) }
 
-    /// Håndtag til at ændre størrelse: kant = bredde, hjørne = skalér.
+    /// Resize handles: edge = width, corner = scale.
     private func handle(_ item: Item, corner: Bool) -> some View {
         let side: CGFloat = corner ? 10 : 8
         return Rectangle()
@@ -362,7 +362,7 @@ struct PaperView: View {
     }
 }
 
-/// Savtakket nederste kant, som når strimlen rives af printeren.
+/// Saw-toothed bottom edge, like a strip torn off the printer.
 struct TornEdge: Shape {
     func path(in rect: CGRect) -> Path {
         var p = Path()
@@ -379,7 +379,7 @@ struct TornEdge: Shape {
     }
 }
 
-/// Egenskaber for det valgte element.
+/// Properties of the selected item.
 struct Inspector: View {
     @ObservedObject var m: Model
     let id: UUID
@@ -469,7 +469,7 @@ struct Inspector: View {
         Text(title).frame(width: 78, alignment: .leading)
     }
 
-    /// Skyder med et tal, der også kan skrives. `scale` viser fx 0,25 som 25 %.
+    /// Slider with a number that can also be typed. `scale` shows e.g. 0.25 as 25 %.
     private func number(_ title: String, _ key: WritableKeyPath<Item, Double>, _ range: ClosedRange<Double>,
                         unit: String, scale: Double = 1) -> some View {
         let value = m.binding(id, key)
@@ -496,7 +496,7 @@ struct Inspector: View {
 }
 
 private extension Double {
-    /// Afrunder en værdi, der er skrevet med `scale` (fx procent), til det, feltet kan vise.
+    /// Rounds a value typed with `scale` (e.g. percent) to what the field can show.
     func rounded(toPlaces scale: Double) -> Double { scale == 1 ? rounded() : (self * scale).rounded() / scale }
 }
 
@@ -561,7 +561,7 @@ struct PrintPanel: View {
         }
     }
 
-    /// Om en printer er fundet eller forbundet. Altid med tekst, ikke kun farve.
+    /// Whether a printer is found or connected. Always with text, never color alone.
     @ViewBuilder private var connection: some View {
         HStack(spacing: 6) {
             if !printer.started {
@@ -584,7 +584,7 @@ struct PrintPanel: View {
         .foregroundStyle(.secondary)
     }
 
-    /// Resultatet af seneste job: fremdrift, fejl med "Try Again", eller en bekræftelse.
+    /// Result of the latest job: progress, an error with "Try Again", or a confirmation.
     @ViewBuilder private var result: some View {
         if printer.failed {
             VStack(alignment: .leading, spacing: 6) {
