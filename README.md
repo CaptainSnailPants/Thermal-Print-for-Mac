@@ -4,7 +4,7 @@
 
 A Mac app for printing text and photos on small Bluetooth thermal printers, the kind sold on AliExpress, Temu and Amazon as "mini printers", "cat printers" or "pocket printers".
 
-<img src="docs/printer.jpg" alt="A white mini thermal printer" width="420">
+<img src="docs/printer.jpg" alt="A white mini thermal printer with a strip printed by Thermal Print" width="420">
 
 I bought this printer on AliExpress several years ago. It only works with a phone app, and I couldn't find any software for the Mac that worked with it. I wanted to lay out notes, labels and photos on my computer and print them from there, so I built this.
 
