@@ -1,0 +1,7 @@
+# Byggede filer
+*.app
+ThermalPrint.zip
+
+# Lokalt
+.claude/
+.DS_Store
